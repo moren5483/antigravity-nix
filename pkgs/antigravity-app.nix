@@ -2,12 +2,12 @@
 { pkgs }:
 
 let
-  version = "2.34.0";
-  build = "5887025308631040";
+  version = "2.41.1";
+  build = "6030960702128128";
 
   src = pkgs.fetchurl {
     url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/${version}-${build}/linux-x64/Antigravity.tar.gz";
-    hash = "sha256-R4xo+Gye9hpQIYWjnpzuxmsSdqalOxkaGbDZzoaYNts=";
+    hash = "sha256-2bpA/8ZzPGzhnOUuPcuSw1RQWowg8dp1OLENZZHKKDk=";
   };
 
   app = pkgs.stdenvNoCC.mkDerivation {
@@ -84,14 +84,14 @@ let
   # 来源：https://github.com/nianshou555qiansui/antigravity_chinese_v2
   # 钉死 commit 而不是 refs/heads/main：否则上游每 push 一次，hash 就失配、所有人都构建失败。
   # 升级步骤：把 zhRev 换成新的 commit，重新取 hash（nix store prefetch-file <url>）。
-  zhRev = "1f5747c376369a45f40d9abebeedee09d6f3b6fe";
+  zhRev = "12638705420653ac312bb2b7a20461f401bed0d4";
 
   zhTool = pkgs.stdenvNoCC.mkDerivation {
     pname = "antigravity-chinese-v2";
     version = "unstable-${builtins.substring 0 7 zhRev}";
     src = pkgs.fetchurl {
       url = "https://codeload.github.com/nianshou555qiansui/antigravity_chinese_v2/tar.gz/${zhRev}";
-      hash = "sha256-l9t5WkGOvYWEF4T5FaKzRf54AERveII5H+zjai5gcCs=";
+      hash = "sha256-KaPXXvar+WiEFx8WRmROkre8/izxogLcIzJPzyBIMmw=";
     };
 
     unpackPhase = "tar -xzf $src";
@@ -108,11 +108,32 @@ let
 
   pythonEnv = pkgs.python3.withPackages (ps: [ ps.websockets ]);
 
-  # 中文版：构建期把翻译引擎作为 preload 注入 app.asar 的副本。
+  # 观察窗 & 右下角猫娘挂件：antigravity-observer（https://github.com/yunjuanyunshu114-byte/antigravity-observer）
+  observerRev = "d7d5eaf79f18c04ec4f1fb991b02a74d9ddbddf4";
+
+  observerSrc = pkgs.stdenvNoCC.mkDerivation {
+    pname = "antigravity-observer";
+    version = "unstable-${builtins.substring 0 7 observerRev}";
+    src = pkgs.fetchurl {
+      url = "https://codeload.github.com/yunjuanyunshu114-byte/antigravity-observer/tar.gz/${observerRev}";
+      hash = "sha256-gNJS6cH7Z+Ef/pvLI0BzImJJiyloyj++n+ZeDC56dEc=";
+    };
+    unpackPhase = "tar -xzf $src";
+    sourceRoot = "antigravity-observer-${observerRev}";
+    installPhase = ''
+      mkdir -p $out
+      cp -r . $out/
+    '';
+  };
+
+  # 中文版：构建期把翻译引擎与观察窗 HUD 注入 app.asar 的副本。
   # 这样不需要 --remote-debugging-port、不需要常驻的注入器进程，
   # 页面重载后也不会丢汉化（见 pkgs/inject-zh-preload.py 顶部说明）。
   appZh = pkgs.runCommand "antigravity-app-zh-unwrapped-${version}" {
-    nativeBuildInputs = [ pythonEnv ];
+    nativeBuildInputs = [
+      pythonEnv
+      pkgs.nodejs
+    ];
   } ''
     mkdir -p $out/opt
     cp -a ${app}/opt/antigravity $out/opt/antigravity
@@ -120,6 +141,9 @@ let
     python3 ${./inject-zh-preload.py} \
       --asar $out/opt/antigravity/resources/app.asar \
       --engine-dir ${zhTool}/share/antigravity-zh
+    node ${./inject-observer-hud.cjs} \
+      --asar $out/opt/antigravity/resources/app.asar \
+      --observer-dir ${observerSrc}
   '';
 
   zhLauncher = pkgs.writeShellScript "antigravity-app-zh" ''

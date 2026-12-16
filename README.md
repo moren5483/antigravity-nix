@@ -37,7 +37,7 @@ sudo nixos-rebuild switch --flake .#myhost
 
 中文版不是运行时注入，而是构建期就改好了：
 
-1. 构建时复制官方解包产物，把翻译引擎（约 3989 条词条）写进 `app.asar` 的副本，并注册为窗口 `preload`
+1. 构建时复制官方解包产物，把翻译引擎（约 4705 条词条）写进 `app.asar` 的副本，并注册为窗口 `preload`
 2. 启动时没有任何注入器进程、没有 `--remote-debugging-port`，页面加载即自动翻译
 3. 页面重载、切换标签页都不会丢汉化（之前的 CDP 方案重载后会失效）
 
@@ -49,7 +49,7 @@ sudo nixos-rebuild switch --flake .#myhost
 - **汉化工具**：[nianshou555qiansui/antigravity_chinese_v2](https://github.com/nianshou555qiansui/antigravity_chinese_v2)（MIT License）
   - 词典与 DOM 翻译引擎取自上游，构建时写入 `app.asar` 副本，不改翻译内容
   - 上游面向 Windows / macOS 的 CDP 驱动逻辑本仓库不再使用；仅构建期调用其 `build_engine_js` 生成引擎
-  - 词典约 3989 条，版权归上游作者所有；MIT 许可证随包安装到 `share/antigravity-zh/LICENSE`
+  - 词典约 4705 条（上游适配 2.39.0），版权归上游作者所有；MIT 许可证随包安装到 `share/antigravity-zh/LICENSE`
 - **App 本体**：Google 官方发布，从 `storage.googleapis.com/antigravity-public/...` 获取，本仓库不分发二进制
 
 ## 已知限制
@@ -58,7 +58,7 @@ sudo nixos-rebuild switch --flake .#myhost
 - App 与 [Antigravity IDE](https://antigravity.google/) 是两个产品；本仓库只打包 App。
 - App 的 `app.asar` 是 Google 的闭源产物，本仓库只提供获取与运行方式，不分发其二进制。
 - 版本升级需要同步修改 `pkgs/antigravity-app.nix` 里的 `version`、`build` 与 `hash`（哈希可先用 `nix store prefetch-file` 取得）。因为是构建期注入，App 升级后重新构建即可，不会出现"更新后又变回英文"。
-- 词典基于上游适配的 **2.32.1**，App 目前是 **2.34.0**：2.34 新增的界面文案可能仍是英文。
+- 词典基于上游适配的 **2.39.0**，App 目前是 **2.41.1**：2.40/2.41 新增的界面文案可能仍是英文。
 - `preload` 只作用于窗口主框架，`plugin://` 子框架（Sidecar 伴生面板）暂不翻译。
 - 汉化工具钉在上游的固定 commit（`zhRev`），上游 `main` 前进**不会**破坏本仓库的构建；升级汉化需手动改 `zhRev` 与 `hash`。
 - `flake.lock` 已提交，`nixos-unstable` 被锁定到具体 commit；需要跟进 unstable 时执行 `nix flake update nixpkgs`。
