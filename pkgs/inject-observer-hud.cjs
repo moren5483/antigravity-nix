@@ -3,8 +3,8 @@
  * 构建期把 antigravity-observer 的猫娘挂件与上下文观察窗 HUD 注入 app.asar。
  *
  * 与运行期 setup.cjs 的区别：只修改构建产物里的 app.asar 副本，
- * 不写 ~/.gemini 也不留 .bak / staged 文件，可安全用于 Nix 沙盒构建，
- * 且与 inject-zh-preload.py 汉化注入兼容。
+ * 不写 ~/.gemini 也不留 .bak / staged 文件，可安全用于 Nix 沙盒构建。
+ * 客户端 2.43.1 起自带中文界面，不再需要汉化注入。
  *
  * 用法：
  *   node inject-observer-hud.cjs --asar <app.asar> --observer-dir <antigravity-observer目录>

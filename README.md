@@ -1,10 +1,11 @@
 # antigravity-nix
 
-在 NixOS 上安装 **Google Antigravity App**（2.x agent 平台，不是 IDE），并可选地自动注入**简体中文**界面。
+在 NixOS 上安装 **Google Antigravity App**（2.x agent 平台，不是 IDE）。
 
-- 只用官方 Google 发布的 Linux tarball，不修改官方安装包
-- 中文通过 [antigravity_chinese_v2](https://github.com/nianshou555qiansui/antigravity_chinese_v2)（MIT）的词典与引擎实现：**构建期**把引擎作为 `preload` 注入 `app.asar` 的副本
-- 提供两个桌面项：**Antigravity App**（英文原版）和 **Antigravity App 中文**（开箱即中文，无调试端口、无常驻进程）
+- 使用官方 Google 发布的 Linux tarball（当前 2.43.1）
+- **2.43.1 起客户端已自带简体中文界面**，不再需要第三方汉化补丁
+- 提供单个桌面项：**Antigravity App**（命令 `antigravity-app`）
+- 构建期把 [antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer)（MIT）的上下文观察窗 HUD 与猫娘挂件注入 `app.asar` 的副本
 
 ## 安装
 
@@ -28,43 +29,34 @@
 sudo nixos-rebuild switch --flake .#myhost
 ```
 
-装完后启动器里会出现「Antigravity App」和「Antigravity App 中文」。
+装完后启动器里会出现「Antigravity App」。
 
 ## 用法
 
-- **英文**：启动器点「Antigravity App」，或终端 `antigravity-app`
-- **中文**：启动器点「Antigravity App 中文」，或终端 `antigravity-app-zh`
+- 启动器点「Antigravity App」，或终端 `antigravity-app`
+- 界面语言由客户端自带的多语言支持提供（简体中文已内置）
 
-中文版不是运行时注入，而是构建期就改好了：
+> App 是单实例的，启动新实例前先完全退出已有实例。
 
-1. 构建时复制官方解包产物，把翻译引擎（约 4705 条词条）写进 `app.asar` 的副本，并注册为窗口 `preload`
-2. 启动时没有任何注入器进程、没有 `--remote-debugging-port`，页面加载即自动翻译
-3. 页面重载、切换标签页都不会丢汉化（之前的 CDP 方案重载后会失效）
+## 来源 / Credits
 
-> 英文 / 中文是两个独立的包：从英文入口打开就是原版，从中文入口打开就是中文。
-> App 是单实例的，**先完全退出现有实例**再切换入口。
-
-## 汉化来源 / Credits
-
-- **汉化工具**：[nianshou555qiansui/antigravity_chinese_v2](https://github.com/nianshou555qiansui/antigravity_chinese_v2)（MIT License）
-  - 词典与 DOM 翻译引擎取自上游，构建时写入 `app.asar` 副本，不改翻译内容
-  - 上游面向 Windows / macOS 的 CDP 驱动逻辑本仓库不再使用；仅构建期调用其 `build_engine_js` 生成引擎
-  - 词典约 4705 条（上游适配 2.39.0），版权归上游作者所有；MIT 许可证随包安装到 `share/antigravity-zh/LICENSE`
 - **App 本体**：Google 官方发布，从 `storage.googleapis.com/antigravity-public/...` 获取，本仓库不分发二进制
+- **观察窗 HUD**：[yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer)（MIT License）
+  - 构建时把 `hud/main_bridge.js` 与 `hud/preload_hud.js` 拼进 `app.asar` 副本的 `dist/main.js` / `dist/preload.js`，不修改上游源码
+- 不再使用 `antigravity_chinese_v2` 等第三方汉化工具
 
 ## 已知限制
 
-- **登录地区限制**：Antigravity 需要 Google 账号，部分国家/地区会提示 "not available in your location"。这与汉化无关，本仓库不提供解锁。
+- **登录地区限制**：Antigravity 需要 Google 账号，部分国家/地区会提示 "not available in your location"。这与打包无关，本仓库不提供解锁。
 - App 与 [Antigravity IDE](https://antigravity.google/) 是两个产品；本仓库只打包 App。
 - App 的 `app.asar` 是 Google 的闭源产物，本仓库只提供获取与运行方式，不分发其二进制。
-- 版本升级需要同步修改 `pkgs/antigravity-app.nix` 里的 `version`、`build` 与 `hash`（哈希可先用 `nix store prefetch-file` 取得）。因为是构建期注入，App 升级后重新构建即可，不会出现"更新后又变回英文"。
-- 词典基于上游适配的 **2.39.0**，App 目前是 **2.41.1**：2.40/2.41 新增的界面文案可能仍是英文。
-- `preload` 只作用于窗口主框架，`plugin://` 子框架（Sidecar 伴生面板）暂不翻译。
-- 汉化工具钉在上游的固定 commit（`zhRev`），上游 `main` 前进**不会**破坏本仓库的构建；升级汉化需手动改 `zhRev` 与 `hash`。
+- 版本升级需要同步修改 `pkgs/antigravity-app.nix` 里的 `version`、`build` 与 `hash`（哈希可先用 `nix store prefetch-file` 取得）。
+- 2.43.x 的官方可执行文件已从 `antigravity` 改名为 `antigravity-app`；升级到更新版本时需确认 launcher 里的文件名。
+- observer 上游目前只实测适配到 2.35.2，2.43.1 上未做运行验证；构建期注入成功不代表运行时一定正常。
 - `flake.lock` 已提交，`nixos-unstable` 被锁定到具体 commit；需要跟进 unstable 时执行 `nix flake update nixpkgs`。
 
 ## 许可
 
 - 本仓库的 Nix 表达式：MIT
-- 汉化工具 `antigravity_chinese_v2`：MIT
+- 观察窗 `antigravity-observer`：MIT
 - Antigravity 本体：Google 的专有软件，需遵守其服务条款
